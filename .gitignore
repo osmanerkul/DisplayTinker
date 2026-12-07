@@ -3,3 +3,8 @@
 build/
 *.xcuserstate
 DerivedData/
+windows/bin/
+windows/obj/
+windows/publish/
+windows/*.zip
+*.zip
