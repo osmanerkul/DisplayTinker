@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DisplayTinker — macOS Monitor Control</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #131927;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fc;
+      --muted: #9aa7bd;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #16223b 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 64px 24px 80px;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+    .icon {
+      width: 112px;
+      height: 112px;
+      border-radius: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto 28px;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      text-decoration: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: #1a2235;
+      transform: translateY(-1px);
+    }
+    .meta {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    footer {
+      text-align: center;
+      margin-top: 56px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <img src="icon.png" alt="DisplayTinker icon" class="icon" />
+      <h1>DisplayTinker</h1>
+      <p class="subtitle">
+        A lightweight macOS menu bar app to read and control monitor resolution,
+        refresh rate, and hardware brightness directly via DDC/CI.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/osmanerkul/DisplayTinker/releases/latest/download/DisplayTinker-v1.0.0.zip">
+          Download for macOS
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/osmanerkul/DisplayTinker">
+          View on GitHub
+        </a>
+      </div>
+      <p class="meta">macOS 14.0+ • Apple Silicon (M1–M4) • Native SwiftUI</p>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Hardware Brightness</h3>
+        <p>Reads and writes real brightness levels directly from external monitors over DDC/CI (IOAVService), plus Apple DisplayServices fallback.</p>
+      </div>
+      <div class="card">
+        <h3>Resolution &amp; HiDPI</h3>
+        <p>Switch cleanly between native and Retina/HiDPI scaled resolutions for each connected display.</p>
+      </div>
+      <div class="card">
+        <h3>Refresh Rate</h3>
+        <p>Change refresh rates on the fly across all rates supported by your monitor and active resolution.</p>
+      </div>
+      <div class="card">
+        <h3>Menu Bar &amp; Hot-Plug</h3>
+        <p>Stays neatly in the top menu bar without cluttering your Dock, detects newly plugged monitors automatically, and supports Launch at Login.</p>
+      </div>
+    </section>
+
+    <footer>
+      Built with Swift &amp; CoreGraphics • <a href="https://github.com/osmanerkul/DisplayTinker">osmanerkul/DisplayTinker</a>
+    </footer>
+  </main>
+</body>
+</html>
