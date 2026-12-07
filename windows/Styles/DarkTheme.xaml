@@ -263,10 +263,12 @@
                                 <RepeatButton Command="{x:Static Slider.DecreaseLarge}">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4"
-                                                    CornerRadius="2,0,0,2"
-                                                    Background="{StaticResource AccentBrush}"
-                                                    VerticalAlignment="Center" />
+                                            <Grid Height="22" Background="Transparent">
+                                                <Border Height="4"
+                                                        CornerRadius="2,0,0,2"
+                                                        Background="{StaticResource AccentBrush}"
+                                                        VerticalAlignment="Center" />
+                                            </Grid>
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
@@ -275,9 +277,11 @@
                                 <RepeatButton Command="{x:Static Slider.IncreaseLarge}">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4"
-                                                    Background="Transparent"
-                                                    VerticalAlignment="Center" />
+                                            <Grid Height="22" Background="Transparent">
+                                                <Border Height="4"
+                                                        Background="Transparent"
+                                                        VerticalAlignment="Center" />
+                                            </Grid>
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>

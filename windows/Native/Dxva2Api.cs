@@ -41,6 +41,13 @@ internal static class Dxva2Api
 
     [DllImport("dxva2.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetVCPFeature(
+        IntPtr hMonitor,
+        byte bVCPCode,
+        uint dwNewValue);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool DestroyPhysicalMonitors(
         uint dwPhysicalMonitorArraySize,
         [In] PHYSICAL_MONITOR[] pPhysicalMonitorArray);

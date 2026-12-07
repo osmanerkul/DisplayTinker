@@ -181,15 +181,42 @@ internal static class Win32DisplayApi
     {
         DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME = 1,
         DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME = 2,
+        DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO = 9,
+        DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL = 11,
+        DISPLAYCONFIG_DEVICE_INFO_SET_SDR_WHITE_LEVEL = unchecked((int)0xFFFFFFEE),
     }
 
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct DISPLAYCONFIG_DEVICE_INFO_HEADER
     {
         public DISPLAYCONFIG_DEVICE_INFO_TYPE type;
         public uint size;
         public LUID adapterId;
         public uint id;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO
+    {
+        public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
+        public uint value;
+        public uint colorEncoding;
+        public uint bitsPerColorChannel;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct DISPLAYCONFIG_SDR_WHITE_LEVEL
+    {
+        public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
+        public uint SDRWhiteLevel;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct DISPLAYCONFIG_SET_SDR_WHITE_LEVEL
+    {
+        public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
+        public uint SDRWhiteLevel;
+        public byte finalValue;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -253,6 +280,15 @@ internal static class Win32DisplayApi
     public static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_TARGET_DEVICE_NAME requestPacket);
 
     [DllImport("user32.dll")]
+    public static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO requestPacket);
+
+    [DllImport("user32.dll")]
+    public static extern int DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_SDR_WHITE_LEVEL requestPacket);
+
+    [DllImport("user32.dll")]
+    public static extern int DisplayConfigSetDeviceInfo(ref DISPLAYCONFIG_SET_SDR_WHITE_LEVEL requestPacket);
+
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
@@ -265,7 +301,13 @@ internal static class Win32DisplayApi
     [DllImport("dwmapi.dll")]
     public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    public sealed record DisplayConfigMonitorMetadata(string? FriendlyName, bool IsBuiltin, string? MonitorDevicePath);
+    public sealed record DisplayConfigMonitorMetadata(
+        string? FriendlyName,
+        bool IsBuiltin,
+        string? MonitorDevicePath,
+        bool IsHdrEnabled,
+        LUID AdapterId,
+        uint TargetId);
 
     public static Dictionary<string, DisplayConfigMonitorMetadata> QueryActiveDisplayConfigMetadata()
     {
@@ -332,11 +374,104 @@ internal static class Win32DisplayApi
                 tech = targetName.outputTechnology;
             }
 
+            var advColor = new DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO
+            {
+                header = new DISPLAYCONFIG_DEVICE_INFO_HEADER
+                {
+                    type = DISPLAYCONFIG_DEVICE_INFO_TYPE.DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO,
+                    size = (uint)Marshal.SizeOf<DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO>(),
+                    adapterId = path.targetInfo.adapterId,
+                    id = path.targetInfo.id
+                }
+            };
+
+            bool isHdrEnabled = false;
+            if (DisplayConfigGetDeviceInfo(ref advColor) == 0)
+            {
+                isHdrEnabled = (advColor.value & 0x2) != 0;
+            }
+
             bool isBuiltin = IsInternalOutputTechnology(tech);
-            map[sourceName.viewGdiDeviceName] = new DisplayConfigMonitorMetadata(friendlyName, isBuiltin, devicePath);
+            map[sourceName.viewGdiDeviceName] = new DisplayConfigMonitorMetadata(
+                friendlyName,
+                isBuiltin,
+                devicePath,
+                isHdrEnabled,
+                path.targetInfo.adapterId,
+                path.targetInfo.id);
         }
 
         return map;
+    }
+
+    public static bool TryGetSdrWhiteLevel(LUID adapterId, uint targetId, out uint sdrWhiteLevel)
+    {
+        sdrWhiteLevel = 0;
+        if (targetId == 0 && adapterId.LowPart == 0 && adapterId.HighPart == 0)
+        {
+            return false;
+        }
+
+        var req = new DISPLAYCONFIG_SDR_WHITE_LEVEL
+        {
+            header = new DISPLAYCONFIG_DEVICE_INFO_HEADER
+            {
+                type = DISPLAYCONFIG_DEVICE_INFO_TYPE.DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL,
+                size = (uint)Marshal.SizeOf<DISPLAYCONFIG_SDR_WHITE_LEVEL>(),
+                adapterId = adapterId,
+                id = targetId
+            }
+        };
+
+        if (DisplayConfigGetDeviceInfo(ref req) != 0)
+        {
+            return false;
+        }
+
+        sdrWhiteLevel = req.SDRWhiteLevel;
+        return sdrWhiteLevel >= 1000;
+    }
+
+    public static bool TrySetSdrWhiteLevel(LUID adapterId, uint targetId, uint sdrWhiteLevel)
+    {
+        if (targetId == 0 && adapterId.LowPart == 0 && adapterId.HighPart == 0)
+        {
+            return false;
+        }
+
+        var req = new DISPLAYCONFIG_SET_SDR_WHITE_LEVEL
+        {
+            header = new DISPLAYCONFIG_DEVICE_INFO_HEADER
+            {
+                type = DISPLAYCONFIG_DEVICE_INFO_TYPE.DISPLAYCONFIG_DEVICE_INFO_SET_SDR_WHITE_LEVEL,
+                size = (uint)Marshal.SizeOf<DISPLAYCONFIG_SET_SDR_WHITE_LEVEL>(),
+                adapterId = adapterId,
+                id = targetId
+            },
+            SDRWhiteLevel = Math.Clamp(sdrWhiteLevel, 1000u, 6000u),
+            finalValue = 1
+        };
+
+        return DisplayConfigSetDeviceInfo(ref req) == 0;
+    }
+
+    public static IntPtr FindMonitorHandleByDeviceName(string deviceName)
+    {
+        IntPtr found = IntPtr.Zero;
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMonitor, IntPtr hdc, ref RECT rect, IntPtr data) =>
+        {
+            var mi = new MONITORINFOEX
+            {
+                cbSize = Marshal.SizeOf<MONITORINFOEX>()
+            };
+            if (GetMonitorInfo(hMonitor, ref mi) && string.Equals(mi.szDevice, deviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                found = hMonitor;
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
     }
 
     public static bool IsInternalOutputTechnology(uint outputTechnology)

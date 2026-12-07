@@ -4,9 +4,9 @@ A lightweight, native utility for **macOS** and **Windows** to view and adjust *
 
 ## Features
 
-- **Hardware Brightness (DDC/CI & Built-in):**
+- **Hardware Brightness (DDC/CI, HDR SDR & Built-in):**
   - **macOS:** Reads and writes real monitor brightness over `IOAVService` (Apple Silicon DP/USB-C/HDMI) and falls back to `DisplayServices` for built-in / Apple displays.
-  - **Windows:** Reads and writes external monitor brightness over `dxva2.dll` (DDC/CI) and falls back to WMI (`root\wmi` `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods`) for built-in laptop displays.
+  - **Windows:** Reads and writes external monitor brightness over `dxva2.dll` (DDC/CI), adjusts SDR content brightness via Windows `DisplayConfig` when HDR is enabled, and falls back to WMI (`root\wmi` `WmiMonitorBrightness` / `WmiMonitorBrightnessMethods`) for built-in laptop displays.
 - **Resolution Scaling:** Lists all usable desktop modes (including Retina/HiDPI scaled resolutions on macOS) and applies changes immediately.
 - **Refresh Rate Control:** Switch between all refresh rates supported by the selected resolution (e.g., 60 Hz, 120 Hz, 144 Hz, 165 Hz).
 - **Menu Bar / System Tray App:** Lives cleanly in the macOS top menu bar (`LSUIElement`) or Windows System Tray (`NotifyIcon`) without cluttering your Dock or Taskbar.

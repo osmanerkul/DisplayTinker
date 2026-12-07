@@ -27,6 +27,7 @@ public enum BrightnessSourceKind
 {
     Ddc,
     Wmi,
+    HdrSdr,
     Unsupported
 }
 
@@ -36,6 +37,7 @@ public static class BrightnessSourceKindExtensions
     {
         BrightnessSourceKind.Ddc => "DDC/CI (Monitor)",
         BrightnessSourceKind.Wmi => "Built-in (WMI)",
+        BrightnessSourceKind.HdrSdr => "HDR (SDR Level)",
         _ => "Unavailable"
     };
 }
@@ -69,6 +71,9 @@ public sealed class MonitorInfo : INotifyPropertyChanged
     public IntPtr HMonitor { get; set; }
     public string? PnpInstanceId { get; set; }
     public string? WmiInstanceName { get; set; }
+    public bool IsHdrEnabled { get; set; }
+    internal Native.Win32DisplayApi.LUID AdapterId { get; set; }
+    public uint TargetId { get; set; }
 
     public string Name
     {

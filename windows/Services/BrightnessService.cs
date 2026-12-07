@@ -51,7 +51,14 @@ public sealed class BrightnessService
         return result;
     }
 
-    public async Task<BrightnessReading?> ReadBrightnessAsync(IntPtr hMonitor, string? pnpInstanceId, bool isBuiltin)
+    internal async Task<BrightnessReading?> ReadBrightnessAsync(
+        string deviceName,
+        IntPtr hMonitor,
+        string? pnpInstanceId,
+        bool isBuiltin,
+        bool isHdrEnabled,
+        Win32DisplayApi.LUID adapterId,
+        uint targetId)
     {
         await _ioLock.WaitAsync().ConfigureAwait(false);
         try
@@ -60,10 +67,18 @@ public sealed class BrightnessService
             {
                 if (isBuiltin)
                 {
-                    return TryReadWmi(pnpInstanceId) ?? TryReadDdc(hMonitor);
+                    return TryReadWmi(pnpInstanceId)
+                        ?? TryReadDdc(deviceName, hMonitor)
+                        ?? (isHdrEnabled ? TryReadHdrSdr(adapterId, targetId) : null);
                 }
 
-                return TryReadDdc(hMonitor) ?? TryReadWmi(pnpInstanceId);
+                if (isHdrEnabled)
+                {
+                    return TryReadHdrSdr(adapterId, targetId)
+                        ?? TryReadDdc(deviceName, hMonitor);
+                }
+
+                return TryReadDdc(deviceName, hMonitor) ?? TryReadWmi(pnpInstanceId);
             }).ConfigureAwait(false);
         }
         finally
@@ -72,13 +87,16 @@ public sealed class BrightnessService
         }
     }
 
-    public async Task<uint?> WriteBrightnessAsync(
+    internal async Task<uint?> WriteBrightnessAsync(
+        string deviceName,
         IntPtr hMonitor,
         double fraction,
         BrightnessSourceKind source,
         uint minRaw,
         uint maxRaw,
-        string? wmiInstanceName)
+        string? wmiInstanceName,
+        Win32DisplayApi.LUID adapterId,
+        uint targetId)
     {
         double clamped = Math.Clamp(fraction, 0.0, 1.0);
 
@@ -89,12 +107,17 @@ public sealed class BrightnessService
             {
                 switch (source)
                 {
+                    case BrightnessSourceKind.HdrSdr:
+                    {
+                        uint level = (uint)Math.Clamp(1000 + (Math.Round(clamped * 100.0) * 50), 1000, 6000);
+                        return Win32DisplayApi.TrySetSdrWhiteLevel(adapterId, targetId, level) ? level : null;
+                    }
                     case BrightnessSourceKind.Ddc:
                     {
                         uint effectiveMax = maxRaw > minRaw ? maxRaw : minRaw + 100;
                         uint raw = minRaw + (uint)Math.Round(clamped * (effectiveMax - minRaw));
                         raw = Math.Clamp(raw, minRaw, effectiveMax);
-                        return TryWriteDdc(hMonitor, raw) ? raw : null;
+                        return TryWriteDdc(deviceName, hMonitor, raw) ? raw : null;
                     }
                     case BrightnessSourceKind.Wmi:
                     {
@@ -112,8 +135,24 @@ public sealed class BrightnessService
         }
     }
 
-    private static BrightnessReading? TryReadDdc(IntPtr hMonitor)
+    private static BrightnessReading? TryReadHdrSdr(Win32DisplayApi.LUID adapterId, uint targetId)
     {
+        if (!Win32DisplayApi.TryGetSdrWhiteLevel(adapterId, targetId, out uint level))
+        {
+            return null;
+        }
+
+        double fraction = Math.Clamp((level - 1000.0) / 5000.0, 0.0, 1.0);
+        return new BrightnessReading(fraction, 1000, level, 6000, BrightnessSourceKind.HdrSdr, null);
+    }
+
+    private static BrightnessReading? TryReadDdc(string deviceName, IntPtr cachedHMonitor)
+    {
+        IntPtr hMonitor = Win32DisplayApi.FindMonitorHandleByDeviceName(deviceName);
+        if (hMonitor == IntPtr.Zero)
+        {
+            hMonitor = cachedHMonitor;
+        }
         if (hMonitor == IntPtr.Zero)
         {
             return null;
@@ -162,8 +201,13 @@ public sealed class BrightnessService
         }
     }
 
-    private static bool TryWriteDdc(IntPtr hMonitor, uint rawValue)
+    private static bool TryWriteDdc(string deviceName, IntPtr cachedHMonitor, uint rawValue)
     {
+        IntPtr hMonitor = Win32DisplayApi.FindMonitorHandleByDeviceName(deviceName);
+        if (hMonitor == IntPtr.Zero)
+        {
+            hMonitor = cachedHMonitor;
+        }
         if (hMonitor == IntPtr.Zero)
         {
             return false;
@@ -186,7 +230,20 @@ public sealed class BrightnessService
             for (int i = 0; i < count; i++)
             {
                 IntPtr physHandle = physicalMonitors[i].hPhysicalMonitor;
-                if (physHandle != IntPtr.Zero && Dxva2Api.SetMonitorBrightness(physHandle, rawValue))
+                if (physHandle == IntPtr.Zero)
+                {
+                    continue;
+                }
+
+                bool ok = Dxva2Api.SetMonitorBrightness(physHandle, rawValue);
+                if (!ok)
+                {
+                    Thread.Sleep(40);
+                    ok = Dxva2Api.SetMonitorBrightness(physHandle, rawValue)
+                        || Dxva2Api.SetVCPFeature(physHandle, 0x10, rawValue);
+                }
+
+                if (ok)
                 {
                     anySuccess = true;
                 }

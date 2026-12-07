@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DisplayTinker — macOS Monitor Control</title>
+  <title>DisplayTinker — macOS &amp; Windows Monitor Control</title>
   <style>
     :root {
       --bg: #0b0e17;
@@ -123,41 +123,44 @@
       <img src="icon.png" alt="DisplayTinker icon" class="icon" />
       <h1>DisplayTinker</h1>
       <p class="subtitle">
-        A lightweight macOS menu bar app to read and control monitor resolution,
-        refresh rate, and hardware brightness directly via DDC/CI.
+        A lightweight menu bar / system tray app for macOS and Windows to read and control monitor resolution,
+        refresh rate, and hardware brightness directly via DDC/CI, HDR SDR white level, and WMI.
       </p>
       <div class="actions">
         <a class="btn btn-primary" href="https://github.com/osmanerkul/DisplayTinker/releases/latest/download/DisplayTinker-v1.0.0.zip">
           Download for macOS
         </a>
+        <a class="btn btn-primary" href="https://github.com/osmanerkul/DisplayTinker/releases/latest/download/DisplayTinker-Windows-v1.0.0.zip">
+          Download for Windows
+        </a>
         <a class="btn btn-secondary" href="https://github.com/osmanerkul/DisplayTinker">
           View on GitHub
         </a>
       </div>
-      <p class="meta">macOS 14.0+ • Apple Silicon (M1–M4) • Native SwiftUI</p>
+      <p class="meta">macOS 14.0+ (Apple Silicon) • Windows 10/11 (.NET 8+) • Native SwiftUI &amp; WPF</p>
     </section>
 
     <section class="grid">
       <div class="card">
         <h3>Hardware Brightness</h3>
-        <p>Reads and writes real brightness levels directly from external monitors over DDC/CI (IOAVService), plus Apple DisplayServices fallback.</p>
+        <p>Reads and writes real brightness levels directly from external monitors over DDC/CI (IOAVService / dxva2.dll), HDR SDR white level on Windows HDR displays, plus built-in DisplayServices / WMI fallback.</p>
       </div>
       <div class="card">
         <h3>Resolution &amp; HiDPI</h3>
-        <p>Switch cleanly between native and Retina/HiDPI scaled resolutions for each connected display.</p>
+        <p>Switch cleanly between supported desktop resolutions (including Retina/HiDPI scaled modes on macOS) for each connected display.</p>
       </div>
       <div class="card">
         <h3>Refresh Rate</h3>
         <p>Change refresh rates on the fly across all rates supported by your monitor and active resolution.</p>
       </div>
       <div class="card">
-        <h3>Menu Bar &amp; Hot-Plug</h3>
-        <p>Stays neatly in the top menu bar without cluttering your Dock, detects newly plugged monitors automatically, and supports Launch at Login.</p>
+        <h3>Menu Bar / Tray &amp; Hot-Plug</h3>
+        <p>Stays neatly in the macOS menu bar or Windows system tray without cluttering your Dock or Taskbar, detects newly plugged monitors automatically, and supports Launch at Login.</p>
       </div>
     </section>
 
     <footer>
-      Built with Swift &amp; CoreGraphics • <a href="https://github.com/osmanerkul/DisplayTinker">osmanerkul/DisplayTinker</a>
+      Built with Swift &amp; C# WPF • <a href="https://github.com/osmanerkul/DisplayTinker">osmanerkul/DisplayTinker</a>
     </footer>
   </main>
 </body>

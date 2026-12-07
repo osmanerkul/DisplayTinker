@@ -127,6 +127,11 @@ public partial class DisplayCardControl : System.Windows.Controls.UserControl
         _userDraggingSlider = false;
     }
 
+    private void BrightnessSlider_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        _userDraggingSlider = false;
+    }
+
     private void BrightnessSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_suppressSliderEvents || _currentMonitor is null)

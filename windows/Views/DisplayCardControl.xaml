@@ -187,6 +187,7 @@
                                 Margin="6,0,6,0"
                                 PreviewMouseLeftButtonDown="BrightnessSlider_UserInteractStart"
                                 PreviewMouseLeftButtonUp="BrightnessSlider_UserInteractEnd"
+                                LostMouseCapture="BrightnessSlider_LostMouseCapture"
                                 PreviewKeyDown="BrightnessSlider_UserInteractStart"
                                 ValueChanged="BrightnessSlider_ValueChanged" />
 

@@ -83,7 +83,14 @@ public sealed class DisplayManager : INotifyPropertyChanged
         monitor.IsReadingBrightness = true;
 
         BrightnessReading? reading = await BrightnessService.Shared
-            .ReadBrightnessAsync(monitor.HMonitor, monitor.PnpInstanceId, monitor.IsBuiltin)
+            .ReadBrightnessAsync(
+                monitor.DeviceName,
+                monitor.HMonitor,
+                monitor.PnpInstanceId,
+                monitor.IsBuiltin,
+                monitor.IsHdrEnabled,
+                monitor.AdapterId,
+                monitor.TargetId)
             .ConfigureAwait(false);
 
         void Apply()
@@ -161,6 +168,10 @@ public sealed class DisplayManager : INotifyPropertyChanged
         {
             monitor.BrightnessCurrentRaw = (uint)Math.Clamp((int)Math.Round(clamped * 100.0), 0, 100);
         }
+        else if (source == BrightnessSourceKind.HdrSdr)
+        {
+            monitor.BrightnessCurrentRaw = (uint)Math.Clamp(1000 + (Math.Round(clamped * 100.0) * 50), 1000, 6000);
+        }
 
         if (_brightnessCts.TryGetValue(monitor.DeviceName, out CancellationTokenSource? prevCts))
         {
@@ -197,7 +208,16 @@ public sealed class DisplayManager : INotifyPropertyChanged
         }
 
         uint? writtenRaw = await BrightnessService.Shared
-            .WriteBrightnessAsync(monitor.HMonitor, clamped, source, minRaw, maxRaw, monitor.WmiInstanceName)
+            .WriteBrightnessAsync(
+                monitor.DeviceName,
+                monitor.HMonitor,
+                clamped,
+                source,
+                minRaw,
+                maxRaw,
+                monitor.WmiInstanceName,
+                monitor.AdapterId,
+                monitor.TargetId)
             .ConfigureAwait(false);
 
         if (writtenRaw is uint raw && !token.IsCancellationRequested)
@@ -277,13 +297,21 @@ public sealed class DisplayManager : INotifyPropertyChanged
         foreach (MonitorInfo mon in discovered)
         {
             BrightnessReading? reading = await BrightnessService.Shared
-                .ReadBrightnessAsync(mon.HMonitor, mon.PnpInstanceId, mon.IsBuiltin)
+                .ReadBrightnessAsync(
+                    mon.DeviceName,
+                    mon.HMonitor,
+                    mon.PnpInstanceId,
+                    mon.IsBuiltin,
+                    mon.IsHdrEnabled,
+                    mon.AdapterId,
+                    mon.TargetId)
                 .ConfigureAwait(false);
 
             sb.AppendLine($"Monitor: {mon.Name}");
             sb.AppendLine($"  DeviceName   : {mon.DeviceName}");
             sb.AppendLine($"  Main         : {mon.IsMain}");
             sb.AppendLine($"  Built-in     : {mon.IsBuiltin}");
+            sb.AppendLine($"  HDR Enabled  : {mon.IsHdrEnabled}");
             sb.AppendLine($"  PnP ID       : {mon.PnpInstanceId ?? "(none)"}");
             sb.AppendLine($"  Current Mode : {mon.SummaryText}");
             sb.AppendLine($"  Resolutions  : {mon.AvailableResolutions.Count} unique");
@@ -304,22 +332,25 @@ public sealed class DisplayManager : INotifyPropertyChanged
 
                 if (includeSafeWriteRoundTrip)
                 {
-                    uint testRaw = reading.CurrentRaw > reading.MinRaw ? reading.CurrentRaw - 1 : reading.CurrentRaw + 1;
+                    uint step = reading.Source == BrightnessSourceKind.HdrSdr ? 50u : 1u;
+                    uint testRaw = reading.CurrentRaw >= reading.MinRaw + step
+                        ? reading.CurrentRaw - step
+                        : reading.CurrentRaw + step;
                     double denom = reading.MaxRaw > reading.MinRaw ? (reading.MaxRaw - reading.MinRaw) : 100.0;
                     double testFraction = (testRaw - reading.MinRaw) / denom;
                     uint? wroteTest = await BrightnessService.Shared
-                        .WriteBrightnessAsync(mon.HMonitor, testFraction, reading.Source, reading.MinRaw, reading.MaxRaw, reading.WmiInstanceName)
+                        .WriteBrightnessAsync(mon.DeviceName, mon.HMonitor, testFraction, reading.Source, reading.MinRaw, reading.MaxRaw, reading.WmiInstanceName, mon.AdapterId, mon.TargetId)
                         .ConfigureAwait(false);
                     await Task.Delay(350).ConfigureAwait(false);
                     BrightnessReading? afterTest = await BrightnessService.Shared
-                        .ReadBrightnessAsync(mon.HMonitor, mon.PnpInstanceId, mon.IsBuiltin)
+                        .ReadBrightnessAsync(mon.DeviceName, mon.HMonitor, mon.PnpInstanceId, mon.IsBuiltin, mon.IsHdrEnabled, mon.AdapterId, mon.TargetId)
                         .ConfigureAwait(false);
                     uint? restored = await BrightnessService.Shared
-                        .WriteBrightnessAsync(mon.HMonitor, reading.Fraction, reading.Source, reading.MinRaw, reading.MaxRaw, reading.WmiInstanceName)
+                        .WriteBrightnessAsync(mon.DeviceName, mon.HMonitor, reading.Fraction, reading.Source, reading.MinRaw, reading.MaxRaw, reading.WmiInstanceName, mon.AdapterId, mon.TargetId)
                         .ConfigureAwait(false);
                     await Task.Delay(350).ConfigureAwait(false);
                     BrightnessReading? afterRestore = await BrightnessService.Shared
-                        .ReadBrightnessAsync(mon.HMonitor, mon.PnpInstanceId, mon.IsBuiltin)
+                        .ReadBrightnessAsync(mon.DeviceName, mon.HMonitor, mon.PnpInstanceId, mon.IsBuiltin, mon.IsHdrEnabled, mon.AdapterId, mon.TargetId)
                         .ConfigureAwait(false);
 
                     sb.AppendLine($"  WriteTest    : wrote={wroteTest}, readBack={afterTest?.CurrentRaw}, restored={restored}, finalRead={afterRestore?.CurrentRaw}");
@@ -440,6 +471,9 @@ public sealed class DisplayManager : INotifyPropertyChanged
                 HMonitor = hMonitor,
                 PnpInstanceId = pnpId,
                 WmiInstanceName = existing?.WmiInstanceName,
+                IsHdrEnabled = meta?.IsHdrEnabled ?? false,
+                AdapterId = meta?.AdapterId ?? default,
+                TargetId = meta?.TargetId ?? 0,
                 Name = name,
                 IsMain = isMain,
                 IsBuiltin = isBuiltin,
