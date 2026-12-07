@@ -21,7 +21,7 @@ A lightweight, native utility for **macOS** and **Windows** to view and adjust *
 ## Download
 
 Download the latest release from [GitHub Releases](https://github.com/osmanerkul/DisplayTinker/releases/latest):
-- **macOS:** `DisplayTinker-v1.0.0.zip` — unzip and move `DisplayTinker.app` to `/Applications`.
+- **macOS (Apple Silicon / `arm64`):** `DisplayTinker-macOS-arm64-v1.0.0.zip` — unzip and move `DisplayTinker.app` to `/Applications`.
 - **Windows:** `DisplayTinker-Windows-v1.0.0.zip` — unzip and run `DisplayTinker.exe`.
 
 ## Build from Source
